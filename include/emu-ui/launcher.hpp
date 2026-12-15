@@ -90,6 +90,12 @@ public:
   void set_battery(int percent, bool charging);
   /// Off while the SD card is a USB drive (the games are not there)
   void set_play_enabled(bool on);
+  /// A message over the launcher (why a game did not start, ...): a panel
+  /// above the button hints. It goes after `ms` (0: it stays), on a tap on
+  /// it, on the next key, or when a game is played.
+  void show_notice(const std::string &text, uint32_t ms = 10000);
+  void hide_notice();
+  bool notice_shown() const { return notice_ != nullptr; }
   /// A key the keypad does not deliver (the box's X is polled): LV_KEY_*
   void press(uint32_t key);
 
@@ -125,6 +131,8 @@ private:
   lv_obj_t *cover_{nullptr}, *system_{nullptr}, *title_{nullptr}, *subtitle_{nullptr};
   lv_obj_t *play_btn_{nullptr}, *settings_btn_{nullptr};
   HintBar hints_;
+  lv_obj_t *notice_{nullptr};
+  lv_timer_t *notice_timer_{nullptr};
   lv_group_t *group_{nullptr}; ///< the list
 
   // the console picker, while open: its tiles' consoles ("" = all)
