@@ -187,6 +187,10 @@ void scenes(const emu_ui::Metrics &m, const std::string &out, const char *name, 
     menu.set_battery(64, true);
     menu.show();
     save(out + "/" + name + "-pause.ppm");
+    menu.show_notice("This save state cannot be loaded any more. Metal Gear Solid's save states only last until you quit "
+                     "the game: to keep your place, save in the game itself.");
+    save(out + "/" + name + "-pause-notice.ppm");
+    menu.hide_notice();
     menu.set_slot_image(nullptr);
     menu.set_game("Link's Awakening", "gb");
     save(out + "/" + name + "-pause-empty-slot.ppm");

@@ -51,6 +51,12 @@ public:
   void set_slot(int slot);
   void set_fps(float fps);
   void set_battery(int percent, bool charging);
+  /// A message in front of the menu (why a state was not loaded). It stays
+  /// until it is tapped, the slot is changed, the next action (Resume, Save,
+  /// ...) or the next show().
+  void show_notice(const std::string &text);
+  void hide_notice();
+  bool notice_shown() const { return notice_ != nullptr; }
   /// Re-read the settings (changed elsewhere)
   void refresh_settings();
   /// Do `action` as its row would (tests, the USB link)
@@ -67,6 +73,7 @@ private:
   Backdrop backdrop_;
   lv_obj_t *title_{nullptr}, *fps_{nullptr}, *battery_{nullptr};
   lv_obj_t *pause_image_{nullptr}, *slot_image_{nullptr}, *slot_caption_{nullptr};
+  lv_obj_t *notice_{nullptr};
   HintBar hints_;
   std::unique_ptr<RowList> rows_;
   int slot_row_{-1};

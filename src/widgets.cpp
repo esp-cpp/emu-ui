@@ -285,6 +285,24 @@ void HintBar::set(std::initializer_list<Hint> hints, std::string_view right) {
   }
 }
 
+lv_obj_t *notice_create(lv_obj_t *screen, const Metrics &m, const std::string &text) {
+  auto *notice = box_create(screen);
+  lv_obj_add_flag(notice, LV_OBJ_FLAG_CLICKABLE);
+  lv_obj_set_size(notice, m.compact ? m.width - 2 * m.pad : std::min(m.width - 2 * m.pad, 800), LV_SIZE_CONTENT);
+  lv_obj_set_style_radius(notice, m.radius, 0);
+  lv_obj_set_style_bg_color(notice, rgb(color::surface_high), 0);
+  lv_obj_set_style_bg_opa(notice, LV_OPA_COVER, 0);
+  lv_obj_set_style_border_color(notice, rgb(color::danger), 0);
+  lv_obj_set_style_border_width(notice, m.compact ? 2 : 3, 0);
+  lv_obj_set_style_pad_hor(notice, m.compact ? 8 : 20, 0);
+  lv_obj_set_style_pad_ver(notice, m.compact ? 6 : 16, 0);
+  auto *label = label_create(notice, m.font_body, color::text, text.c_str());
+  lv_obj_set_width(label, lv_pct(100));
+  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+  lv_obj_align(notice, LV_ALIGN_BOTTOM_MID, 0, -(m.hint_h + (m.compact ? 2 : 16)));
+  return notice;
+}
+
 std::string battery_text(int percent, bool charging) {
   if (percent < 0) return LV_SYMBOL_BATTERY_EMPTY " --%";
   const char *symbol = charging        ? LV_SYMBOL_CHARGE

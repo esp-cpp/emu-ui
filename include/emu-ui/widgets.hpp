@@ -56,6 +56,10 @@ private:
   lv_obj_t *root_{nullptr};
 };
 
+/// A box with a message in front of a screen's lower edge, above its hints
+/// (tappable: the view's to delete).
+lv_obj_t *notice_create(lv_obj_t *screen, const Metrics &m, const std::string &text);
+
 /// The battery's symbol and percent, "--%" until the first report.
 std::string battery_text(int percent, bool charging);
 

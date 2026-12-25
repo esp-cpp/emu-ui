@@ -514,21 +514,7 @@ void Launcher::set_play_enabled(bool on) {
 
 void Launcher::show_notice(const std::string &text, uint32_t ms) {
   hide_notice();
-  const int W = m_.width;
-  notice_ = box_create(screen_);
-  lv_obj_add_flag(notice_, LV_OBJ_FLAG_CLICKABLE);
-  lv_obj_set_size(notice_, m_.compact ? W - 2 * m_.pad : std::min(W - 2 * m_.pad, 800), LV_SIZE_CONTENT);
-  lv_obj_set_style_radius(notice_, m_.radius, 0);
-  lv_obj_set_style_bg_color(notice_, rgb(color::surface_high), 0);
-  lv_obj_set_style_bg_opa(notice_, LV_OPA_COVER, 0);
-  lv_obj_set_style_border_color(notice_, rgb(color::danger), 0);
-  lv_obj_set_style_border_width(notice_, m_.compact ? 2 : 3, 0);
-  lv_obj_set_style_pad_hor(notice_, m_.compact ? 8 : 20, 0);
-  lv_obj_set_style_pad_ver(notice_, m_.compact ? 6 : 16, 0);
-  auto *label = label_create(notice_, m_.font_body, color::text, text.c_str());
-  lv_obj_set_width(label, lv_pct(100));
-  lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-  lv_obj_align(notice_, LV_ALIGN_BOTTOM_MID, 0, -(m_.hint_h + (m_.compact ? 2 : 16)));
+  notice_ = notice_create(screen_, m_, text);
   lv_obj_add_event_cb(notice_, [](lv_event_t *e) {
     static_cast<Launcher *>(lv_event_get_user_data(e))->hide_notice();
   }, LV_EVENT_CLICKED, this);

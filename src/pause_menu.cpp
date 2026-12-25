@@ -92,9 +92,7 @@ void PauseMenu::build_ui() {
   lv_obj_set_pos(rows_->root(), rows_x - m_.focus_w - 1, top - m_.focus_w - 1);
   lv_obj_set_size(rows_->root(), W - rows_x - (compact ? 2 : m_.pad) + m_.focus_w + 1, bottom - top + 2 * (m_.focus_w + 1));
   auto action = [this](Action a) {
-    return [this, a](int) {
-      if (cfg_.on_action) cfg_.on_action(a);
-    };
+    return [this, a](int) { click(a); };
   };
   rows_->add({.label = "Resume", .kind = Row::Kind::ACTION, .set = action(Action::RESUME), .symbol = LV_SYMBOL_PLAY});
   rows_->add({.label = "Save", .kind = Row::Kind::ACTION, .set = action(Action::SAVE), .symbol = LV_SYMBOL_SAVE});
@@ -114,9 +112,7 @@ void PauseMenu::build_ui() {
     rows_->add_heading("SETTINGS");
     for (const auto &row : cfg_.settings) rows_->add(row);
   }
-  rows_->on_back = [this] {
-    if (cfg_.on_action) cfg_.on_action(Action::RESUME);
-  };
+  rows_->on_back = [this] { click(Action::RESUME); };
 
   hints_.create(screen_, m_);
   hints_.set({{LV_SYMBOL_LEFT LV_SYMBOL_RIGHT, "Change"}, {"A", "Select"}, {"B", "Resume"}});
@@ -124,6 +120,7 @@ void PauseMenu::build_ui() {
 }
 
 void PauseMenu::show() {
+  hide_notice(); // (of the last time)
   rows_->refresh();
   lv_screen_load(screen_);
   if (cfg_.keypad) lv_indev_set_group(cfg_.keypad, rows_->group());
@@ -160,6 +157,7 @@ void PauseMenu::set_slot(int slot) {
   slot_ = slot;
   if (slot_row_ >= 0) rows_->refresh(slot_row_);
   update_slot_text();
+  if (changed) hide_notice();
   if (changed && cfg_.on_slot) cfg_.on_slot(slot_);
 }
 
@@ -185,7 +183,29 @@ void PauseMenu::set_battery(int percent, bool charging) {
 void PauseMenu::refresh_settings() { rows_->refresh(); }
 
 void PauseMenu::click(Action action) {
+  hide_notice(); // (the last action's; this one may show its own)
   if (cfg_.on_action) cfg_.on_action(action);
+}
+
+void PauseMenu::show_notice(const std::string &text) {
+  hide_notice();
+  notice_ = notice_create(screen_, m_, text);
+  if (!m_.compact) {
+    // over the paused frame: nothing of the menu is behind it
+    lv_obj_set_width(notice_, kFrameW - 32);
+    lv_obj_update_layout(notice_);
+    lv_obj_align_to(notice_, pause_image_, LV_ALIGN_BOTTOM_MID, 0, -16);
+  }
+  lv_obj_add_event_cb(notice_, [](lv_event_t *e) {
+    static_cast<PauseMenu *>(lv_event_get_user_data(e))->hide_notice();
+  }, LV_EVENT_CLICKED, this);
+}
+
+void PauseMenu::hide_notice() {
+  if (notice_) {
+    lv_obj_delete(notice_);
+    notice_ = nullptr;
+  }
 }
 
 bool load_screenshot(const char *path, std::span<uint8_t> storage, lv_image_dsc_t &desc) {
