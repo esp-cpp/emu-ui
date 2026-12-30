@@ -141,7 +141,8 @@ void PauseMenu::set_pause_image(const void *src) {
   }
 }
 
-void PauseMenu::set_slot_image(const void *src) {
+void PauseMenu::set_slot_image(const void *src, bool saved) {
+  slot_saved_ = saved;
   lv_image_set_src(slot_image_, nullptr);
   if (src) {
     lv_image_cache_drop(src);
@@ -162,9 +163,10 @@ void PauseMenu::set_slot(int slot) {
 }
 
 void PauseMenu::update_slot_text() {
-  const bool saved = lv_image_get_src(slot_image_) != nullptr;
+  const bool picture = lv_image_get_src(slot_image_) != nullptr;
+  const char *what = picture ? "" : slot_saved_ ? "no picture" : m_.compact ? "empty" : "Empty";
   char text[48];
-  snprintf(text, sizeof(text), m_.compact ? "Slot %d%s" : "Slot %d\n%s", slot_, saved ? "" : (m_.compact ? ": empty" : "Empty"));
+  snprintf(text, sizeof(text), "Slot %d%s%s", slot_, !m_.compact ? "\n" : picture ? "" : ": ", what);
   lv_label_set_text(slot_caption_, text);
 }
 
@@ -216,15 +218,18 @@ bool load_screenshot(const char *path, std::span<uint8_t> storage, lv_image_dsc_
   uint8_t header[4];
   const bool header_ok = fread(header, 1, sizeof(header), file) == sizeof(header);
   const uint16_t w = (header[0] << 8) | header[1];
-  const uint16_t h = (header[2] << 8) | header[3];
-  const size_t size = static_cast<size_t>(w) * h * 2;
+  uint16_t h = (header[2] << 8) | header[3];
+  size_t size = static_cast<size_t>(w) * h * 2;
   if (!header_ok || w == 0 || h == 0 || w > 2048 || h > 2048 || size > storage.size()) {
     fclose(file);
     return false;
   }
-  const bool data_ok = fread(storage.data(), 1, size, file) == size;
+  const size_t got = fread(storage.data(), 1, size, file);
   fclose(file);
-  if (!data_ok) return false;
+  // fewer rows than the header says: the picture is what there is
+  h = static_cast<uint16_t>(got / (w * 2));
+  size = static_cast<size_t>(w) * h * 2;
+  if (h == 0) return false;
   memset(&desc, 0, sizeof(desc));
   desc.header.magic = LV_IMAGE_HEADER_MAGIC;
   desc.header.cf = LV_COLOR_FORMAT_RGB565;

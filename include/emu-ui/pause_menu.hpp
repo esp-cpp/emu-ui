@@ -46,7 +46,9 @@ public:
   void set_game(const std::string &title, const std::string &console_key);
   /// The paused frame and the slot's screenshot (image sources, nullptr: none)
   void set_pause_image(const void *src);
-  void set_slot_image(const void *src);
+  /// (`saved`: there is a state, although it may have no picture)
+  void set_slot_image(const void *src, bool saved);
+  void set_slot_image(const void *src) { set_slot_image(src, src != nullptr); }
   int slot() const { return slot_; }
   void set_slot(int slot);
   void set_fps(float fps);
@@ -73,6 +75,7 @@ private:
   Backdrop backdrop_;
   lv_obj_t *title_{nullptr}, *fps_{nullptr}, *battery_{nullptr};
   lv_obj_t *pause_image_{nullptr}, *slot_image_{nullptr}, *slot_caption_{nullptr};
+  bool slot_saved_{false}; ///< the slot has a state
   lv_obj_t *notice_{nullptr};
   HintBar hints_;
   std::unique_ptr<RowList> rows_;
@@ -81,7 +84,9 @@ private:
 
 /// Read a "[w:u16be][h:u16be][rgb565 little endian]" screenshot into
 /// `storage` (no allocation: it must be big enough) and describe it in
-/// `desc`; false if the file is missing, short or too big.
+/// `desc`; false if the file is missing, has no picture or a too big one. One
+/// with fewer rows than it says (older NES states: 224 of 240) is as high as
+/// the rows that are there.
 bool load_screenshot(const char *path, std::span<uint8_t> storage, lv_image_dsc_t &desc);
 
 } // namespace emu_ui
